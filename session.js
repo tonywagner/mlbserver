@@ -1556,9 +1556,11 @@ class sessionClass {
   }
 
   // new API call
-  async getSession() {
+  // loginToken may be passed in by the token refresh path, which must not call
+  // getLoginToken() again while its own promise is still pending (see #123)
+  async getSession(loginToken) {
     this.debuglog('getSession')
-    let loginToken = await this.getLoginToken()
+    if ( !loginToken ) loginToken = await this.getLoginToken()
     if ( this.deviceAuth ) return
     if ( !loginToken ) this.halt('missing loginToken')
 
@@ -1737,7 +1739,7 @@ class sessionClass {
           this.data.loginTokenExpiry = new Date(new Date().getTime() + obj.expires_in * 1000)
           if ( obj.refresh_token ) this.data.refreshToken = obj.refresh_token
           this.save_session_data()
-          await this.getSession()
+          await this.getSession(this.data.loginToken)
           return this.data.loginToken
         }
       }
